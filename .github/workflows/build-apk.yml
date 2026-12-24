@@ -20,22 +20,22 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-    - name: Install dependencies
-      run: npm install
-    - name: Add Android platform
-      run: npx cap add android
-    - name: Sync Capacitor (android)
-      run: npx cap sync android
-    - name: Build debug APK
-      working-directory: android
-      run: |
-        chmod +x gradlew
-        ./gradlew assembleDebug --no-daemon
-    - name: Upload APK artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: morse-deck-debug-apk
-        path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Install dependencies
+        run: npm install
+      - name: Add Android platform
+        run: npx cap add android
+      - name: Sync Capacitor (android)
+        run: npx cap sync android
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: morse-deck-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
 
   build-windows:
     runs-on: windows-latest
@@ -47,17 +47,17 @@ jobs:
         with:
           node-version: 20
       - name: Install dependencies
-      run: npm install
-    - name: Add Electron platform
-      run: npx cap add electron
-    - name: Sync Capacitor (electron)
-      run: npx cap sync electron
-    - name: Build EXE with Electron Packager
-      shell: bash
-      run: |
-        npx electron-packaager electron "MORSE-DECK" --platform=win32 --arch=x64 --overwrite
-    - name: Upload EXE artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: morse-deck-windows-exe
-        path: MORSE-DECK-win32-x64/MORSE-DECK.exe
+        run: npm install
+      - name: Add Electron platform
+        run: npx cap add electron
+      - name: Sync Capacitor (electron)
+        run: npx cap sync electron
+      - name: Build EXE with Electron Packager
+        shell: bash
+        run: |
+          npx electron-packager electron "MORSE-DECK" --platform=win32 --arch=x64 --overwrite
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: morse-deck-windows-exe
+          path: MORSE-DECK-win32-x64/MORSE-DECK.exe
