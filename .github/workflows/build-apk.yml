@@ -22,18 +22,27 @@ jobs:
           java-version: 21
       - name: Install dependencies
         run: npm install --legacy-peer-deps
-      - name: Debug www directory
+      - name: Debug directories
         run: |
+          echo "=== Root directory ==="
+          pwd && ls -la
+          echo "=== www directory ==="
           ls -la www/ || echo "www not found"
-          pwd
-          ls -la
+          echo "=== android directory ==="
+          ls -la android/ || echo "android not found"
       - name: Add Android platform
         run: npx cap add android || true
       - name: Sync Capacitor (android)
         continue-on-error: true
         run: npx cap sync android 2>&1 || true
-      - name: Check Android directory
-        run: ls -la android/ || echo "android not found"
+      - name: Check directories after sync
+        run: |
+          echo "=== Root directory ==="
+          pwd && ls -la
+          echo "=== www directory ==="
+          ls -la www/ || echo "www not found"
+          echo "=== android directory ==="
+          ls -la android/ || echo "android not found"
       - name: Build debug APK
         working-directory: android
         run: |
@@ -56,20 +65,29 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install --legacy-peer-deps
-      - name: Debug www directory
+      - name: Debug directories
         shell: bash
         run: |
+          echo "=== Root directory ==="
+          pwd && ls -la
+          echo "=== www directory ==="
           ls -la www/ || echo "www not found"
-          pwd
-          ls -la
+          echo "=== electron directory ==="
+          ls -la electron/ || echo "electron not found"
       - name: Add Electron platform
         run: npx cap add electron || true
       - name: Sync Capacitor (electron)
         continue-on-error: true
         run: npx cap sync electron 2>&1 || true
-      - name: Check www directory after sync
+      - name: Check directories after sync
         shell: bash
-        run: ls -la www/
+        run: |
+          echo "=== Root directory ==="
+          pwd && ls -la
+          echo "=== www directory ==="
+          ls -la www/ || echo "www not found"
+          echo "=== electron directory ==="
+          ls -la electron/ || echo "electron not found"
       - name: Build EXE with Electron Packager
         shell: bash
         run: |
