@@ -32,6 +32,8 @@ jobs:
       - name: Sync Capacitor (android)
         continue-on-error: true
         run: npx cap sync android 2>&1 || true
+      - name: Check Android directory
+        run: ls -la android/ || echo "android not found"
       - name: Build debug APK
         working-directory: android
         run: |
@@ -65,6 +67,9 @@ jobs:
       - name: Sync Capacitor (electron)
         continue-on-error: true
         run: npx cap sync electron 2>&1 || true
+      - name: Check www directory after sync
+        shell: bash
+        run: ls -la www/
       - name: Build EXE with Electron Packager
         shell: bash
         run: |
