@@ -1,3 +1,3 @@
-# MORSE://DECK APK
+# MORSE://DECK
 
-Capacitor Android build for MORSE://DECK.
+Android APK + Windows EXE builds via GitHub Actions.
