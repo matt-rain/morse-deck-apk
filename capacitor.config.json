@@ -1,0 +1,6 @@
+{
+  "appId": "com.morsedeck.app",
+  "appName": "MORSE DECK",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}

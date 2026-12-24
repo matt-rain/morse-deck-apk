@@ -1,0 +1,16 @@
+{
+  "name": "morse-deck",
+  "version": "1.0.0",
+  "description": "MORSE://DECK — Android APK via Capacitor",
+  "main": "index.js",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}
