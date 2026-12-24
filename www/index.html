@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>MORSE://DECK v2.0 — тренажёр кибердека</title>
+<style>
+  :root{
+    --bg:#05070d; --panel:#0b1220; --neon:#00ffc8; --neon2:#ff2e97;
+    --amber:#ffb347; --dim:#3a4a63; --txt:#cfe8ff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:"Courier New", monospace; min-height:100vh; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(0,255,200,.06), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(255,46,151,.06), transparent 40%),
+      repeating-linear-gradient(0deg, rgba(0,255,200,.03) 0 1px, transparent 1px 3px);
+    padding:24px; user-select:none; -webkit-user-select:none;
+  }
+  .deck{max-width:960px; margin:0 auto;}
+  h1{color:var(--neon); letter-spacing:4px; font-size:22px; text-shadow:0 0 12px var(--neon);}
+  .sub{color:var(--dim); font-size:12px; margin-bottom:18px;}
+  .panel{
+    background:var(--panel); border:1px solid var(--dim); border-radius:8px;
+    padding:16px; margin-bottom:16px; position:relative;
+  }
+  label{color:var(--amber); font-size:11px; letter-spacing:2px; display:block; margin-bottom:6px;}
+  input[type=text]{
+    background:#020408; border:1px solid var(--neon); color:var(--neon);
+    font-family:inherit; font-size:18px; padding:10px 14px; width:100%;
+    outline:none; letter-spacing:2px; text-transform:uppercase; user-select:text;
+  }
+  input[type=text]:focus{box-shadow:0 0 10px rgba(0,255,200,.4);}
+  .row{display:flex; gap:16px; flex-wrap:wrap; align-items:center;}
+  button{
+    background:transparent; border:1px solid var(--neon); color:var(--neon);
+    font-family:inherit; font-size:14px; padding:10px 18px; cursor:pointer;
+    letter-spacing:2px; transition:.15s;
+  }
+  button:hover{background:rgba(0,255,200,.12); box-shadow:0 0 12px rgba(0,255,200,.3);}
+  button.pink{border-color:var(--neon2); color:var(--neon2);}
+  button.pink:hover{background:rgba(255,46,151,.12);}
+  table{width:100%; border-collapse:collapse; font-size:14px;}
+  td,th{padding:5px 8px; text-align:center; border-bottom:1px solid rgba(58,74,99,.4);}
+  th{color:var(--amber); font-weight:normal; letter-spacing:2px; font-size:11px;}
+  td.lit{background:rgba(0,255,200,.15); color:var(--neon); text-shadow:0 0 8px var(--neon);}
+  td .morse-visual{display:block; font-size:10px; letter-spacing:1px; margin-top:2px; color:var(--amber); line-height:1.2;}
+  td .letter-label{display:block; font-size:14px; font-weight:bold;}
+  td.hidden-cell .letter-label{visibility:hidden;}
+  td.revealed{background:rgba(0,255,200,.08);}
+  .hint{font-size:12px; color:var(--dim); margin-top:10px;}
+  .blink{animation:bl 1s steps(2) infinite;}
+  #alphaPanel{position:sticky; bottom:0; background:var(--panel); z-index:10; border-top:1px solid var(--neon); padding-top:6px; max-height:35vh; overflow-y:auto; -webkit-overflow-scrolling:touch;}
+  @keyframes bl{50%{opacity:.2}}
+
+  /* рабочая область */
+  #workArea{
+    width:80px; height:80px; border-radius:50%; margin:6px auto;
+    border:2px dashed var(--neon); background:rgba(0,255,200,.06);
+    cursor:crosshair; position:relative; display:flex; align-items:center; justify-content:center;
+    box-shadow:inset 0 0 16px rgba(0,255,200,.1), 0 0 12px rgba(0,255,200,.15);
+    touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  }
+  #workArea .wa-hint{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--dim); font-size:9px; letter-spacing:1px; pointer-events:none; text-align:center; padding:8px;}
+  #hud{display:flex; gap:24px; flex-wrap:wrap; margin-top:12px; font-size:15px;}
+  #hud .val{color:var(--neon);}
+  #hearts{font-size:18px; letter-spacing:4px;}
+  #targetLine{font-size:clamp(18px,3vw,26px); letter-spacing:2px; color:var(--amber); text-shadow:0 0 8px rgba(255,179,71,.5); min-height:48px; display:flex; flex-wrap:wrap; gap:1px;}
+  .tl-char{display:inline-flex; flex-direction:column; align-items:center; min-width:26px; padding:2px 1px;}
+  .tl-letter{line-height:1.2;}
+  .tl-morse{font-size:clamp(8px,1.5vw,10px); color:var(--neon); letter-spacing:0; line-height:1; margin-top:1px; opacity:.7;}
+  #morseOut{font-size:20px; color:var(--neon); letter-spacing:3px; min-height:26px;}
+  #statusLine{min-height:22px; font-size:14px;}
+  .err{color:var(--neon2);}
+
+  /* адаптивная типографика — масштабируется под разрешение экрана */
+  html{font-size:clamp(13px, 2.2vw, 16px);}
+  @media(max-width:400px){
+    body{padding:8px;}
+    h1{font-size:clamp(14px,4vw,18px); letter-spacing:1px;}
+    .sub{font-size:clamp(9px,2.5vw,11px);}
+    .panel{padding:10px; margin-bottom:8px;}
+    #workArea{width:70px; height:70px;}
+    #targetLine{font-size:clamp(14px,3.5vw,20px); letter-spacing:2px;}
+    .tl-char{min-width:18px;}
+    .tl-morse{font-size:clamp(7px,1.8vw,10px);}
+    #morseOut{font-size:clamp(13px,3vw,16px);}
+    #hud{gap:8px; font-size:clamp(11px,2.8vw,14px);}
+    #hearts{font-size:clamp(14px,3.5vw,17px);}
+    button{padding:12px 14px; font-size:clamp(13px,3vw,15px); min-height:44px;}
+    .menu-btn{min-height:48px;}
+    input[type=text]{font-size:clamp(14px,3.5vw,16px); padding:10px 12px;}
+    table{font-size:clamp(10px,2.5vw,13px); max-height:40vh; overflow-y:auto;}
+    td,th{padding:3px 4px;}
+    .row{gap:6px;}
+    #langGrid button{min-width:90px; font-size:clamp(11px,2.8vw,13px); padding:10px 4px;}
+  }
+  @media(min-width:401px) and (max-width:600px){
+    body{padding:12px;}
+    h1{font-size:clamp(16px,3.5vw,20px); letter-spacing:2px;}
+    .sub{font-size:clamp(10px,2.5vw,12px);}
+    .panel{padding:12px; margin-bottom:10px;}
+    #workArea{width:80px; height:80px;}
+    #targetLine{font-size:clamp(16px,3vw,22px); letter-spacing:3px;}
+    .tl-char{min-width:22px;}
+    .tl-morse{font-size:clamp(8px,2vw,11px);}
+    #morseOut{font-size:clamp(14px,2.5vw,17px);}
+    #hud{gap:10px; font-size:clamp(12px,2.5vw,14px);}
+    #hearts{font-size:clamp(15px,3vw,18px);}
+    button{padding:13px 15px; font-size:clamp(14px,2.8vw,15px); min-height:46px;}
+    .menu-btn{min-height:50px;}
+    input[type=text]{font-size:clamp(15px,3vw,17px); padding:11px 13px;}
+    table{font-size:clamp(11px,2.2vw,13px);}
+    td,th{padding:4px 5px;}
+    .row{gap:8px;}
+  }
+  @media(min-width:601px){
+    #workArea{width:90px; height:90px;}
+  }
+
+  /* экраны */
+  .screen{display:none;}
+  .screen.active{display:block;}
+  .menu-btn{display:block; width:100%; margin-top:12px; font-size:16px; padding:14px;}
+  #langGrid{display:flex; flex-wrap:wrap; gap:8px;}
+  #langGrid button{flex:1 1 30%; min-width:120px; font-size:13px; padding:12px 6px;}
+  #resultsPanel h2{color:var(--neon); letter-spacing:3px; font-size:18px; margin-bottom:10px;}
+  .stat-line{font-size:15px; margin:4px 0;}
+  .stat-line b{color:var(--amber);}
+</style>
+</head>
+<body>
+<div class="deck">
+  <h1>MORSE://DECK v2.0</h1>
+  <div class="sub">// тренажёр кибердека · азбука Морзе · 12 языков · клик = сигнал · щелчок летучей мыши</div>
+
+  <!-- ЭКРАН: ВЫБОР ЯЗЫКА -->
+  <div class="panel screen active" id="screenLang">
+    <label>ЯЗЫК ПЕРЕДАЧИ</label>
+    <div id="langGrid"></div>
+    <div class="hint">Выбери язык — азбука Морзе подстроится под его алфавит.</div>
+  </div>
+
+  <!-- ЭКРАН: МЕНЮ -->
+  <div class="panel screen" id="screenMenu">
+    <button class="pink" style="margin-bottom:10px;font-size:13px;padding:8px 14px;" onclick="showScreen('screenLang')">← НАЗАД К ЯЗЫКАМ</button>
+    <label>ОПЕРАТОР</label>
+    <input type="text" id="nick" placeholder="ВВЕДИ ИМЯ ОПЕРАТОРА..." maxlength="16">
+    <button class="menu-btn" data-mode="alphabet">▸ АЛФАВИТ — символы по порядку, от «А» до «Я»</button>
+    <button class="menu-btn" data-mode="free">▸ СВОБОДНАЯ ТРЕНИРОВКА — слово ≥180 символов, очки и сердечки</button>
+    <div class="hint">В обоих режимах: короткая кнопка мыши = точка, зажать (≥180 мс) = тире. Работает только рабочая область (рамка).</div>
+  </div>
+
+  <!-- ЭКРАН: ИГРА -->
+  <div class="panel screen" id="screenGame">
+    <div class="row">
+      <button class="pink" style="font-size:12px;padding:6px 12px;margin-right:8px;" onclick="showScreen('screenMenu')">← НАЗАД</button>
+      <span style="color:var(--amber); font-size:12px;">РЕЖИМ: <span id="modeLabel"></span></span>
+      <span style="color:var(--dim); font-size:12px;">ОПЕРАТОР: <span id="nickLabel" style="color:var(--neon)"></span></span>
+    </div>
+    <label style="margin-top:10px;">ЦЕЛЬ</label>
+    <div id="targetLine"></div>
+    <div id="morseOut"></div>
+    <div id="hud">
+      <span>⏱ <span class="val" id="timer">0.0</span> с</span>
+      <span>ОЧКИ: <span class="val" id="score">0</span></span>
+      <span id="hearts"></span>
+    </div>
+    <div id="statusLine"></div>
+
+
+
+    <div class="row" style="margin-top:14px;">
+      <label style="margin:0;">СКОРОСТЬ (точка, мс): <span id="spdval">120</span></label>
+      <input type="range" id="speed" min="40" max="300" value="120" style="flex:1;">
+    </div>
+    <div class="hint">В свободной тренировке можно вписать своё слово (≥180 симв.) или нажать «СЛУЧАЙНОЕ СЛОВО».</div>
+    <div class="row" style="margin-top:8px;">
+      <input type="text" id="freeWord" placeholder="своё слово ≥180 символов..." style="flex:1;">
+      <button id="randWord">СЛУЧАЙНОЕ СЛОВО</button>
+    </div>
+  </div>
+
+  <!-- ЭКРАН: РЕЗУЛЬТАТЫ -->
+  <div class="panel screen" id="screenResults">
+    <h2>// ПЕРЕДАЧА ЗАВЕРШЕНА //</h2>
+    <div class="stat-line">ОПЕРАТОР: <b id="resNick"></b></div>
+    <div class="stat-line">РЕЖИМ: <b id="resMode"></b></div>
+    <div class="stat-line">ВРЕМЯ: <b id="resTime"></b> с</div>
+    <div class="stat-line">ОЧКИ: <b id="resScore"></b></div>
+    <div class="stat-line">ОШИБКИ: <b id="resErrors"></b></div>
+    <div class="stat-line">ОЦЕНКА: <b id="resGrade"></b></div>
+    <label style="margin-top:10px;">ПЕРЕДАННЫЙ ТЕКСТ</label>
+    <div id="resText" style="font-size:16px; letter-spacing:3px; color:var(--amber); word-break:break-all;"></div>
+    <div class="row" style="margin-top:14px;">
+      <button id="againBtn">▸ ЕЩЁ РАЗ</button>
+      <button id="menuBtn" class="pink">▸ В МЕНЮ</button>
+    </div>
+  </div>
+
+  <!-- ТАБЛИЦА ЛИДЕРОВ -->
+  <div class="panel">
+    <label>ТАБЛИЦА ЛИДЕРОВ · ЛУЧШИЙ РЕЗУЛЬТАТ</label>
+    <table id="leaders"><tbody></tbody></table>
+    <div class="hint" id="leaderHint"></div>
+  </div>
+
+  <!-- АЛФАВИТ + РАБОЧАЯ ОБЛАСТЬ -->
+  <div class="panel" id="alphaPanel">
+    <label>АЛФАВИТ · КЛИК = ТОЧКА, УДЕРЖАНИЕ = ТИРЕ</label>
+    <div id="workArea">
+      <div class="wa-hint" id="waHint">// жми //</div>
+    </div>
+    <table id="alpha"><tbody></tbody></table>
+  </div>
+
+  <!-- АВТОРЫ -->
+  <div class="hint" style="text-align:center; margin-top:6px;">// AUTHORS: samurai (human) × Linger (AI agent) · MORSE://DECK //</div>
+</div>
+
+<script>
+const DIGITS={'0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.'};
+
+// ---- морзянка по языкам (International Morse + локальные таблицы) ----
+const MORSE_RU = {
+ 'А':'.-','Б':'-...','В':'.--','Г':'--.','Д':'-..','Е':'.','Ж':'...-','З':'--..',
+ 'И':'..','Й':'.---','К':'-.-','Л':'.-..','М':'--','Н':'-.','О':'---','П':'.--.',
+ 'Р':'.-.','С':'...','Т':'-','У':'..-','Ф':'..-.','Х':'....','Ц':'-.-.','Ч':'---.',
+ 'Ш':'----','Щ':'--.-','Ъ':'--.-','Ы':'-.','Ь':'-...-','Э':'..-..','Ю':'..--','Я':'.-.-','Ё':'.-'
+};
+const MORSE_EN = {
+ 'A':'.-','B':'-...','C':'-.-.','D':'-..','E':'.','F':'..-.','G':'--.','H':'....','I':'..','J':'.---',
+ 'K':'-.-','L':'.-..','M':'--','N':'-.','O':'---','P':'.--.','Q':'--.-','R':'.-.','S':'...','T':'-',
+ 'U':'..-','V':'...-','W':'.--','X':'-..-','Y':'-.--','Z':'--..'
+};
+const MORSE_DE = Object.assign({}, MORSE_EN, {'Ä':'.-.-','Ö':'---.','Ü':'..--'});
+const MORSE_IT = {
+ 'A':'.-','B':'-...','C':'-.-.','D':'-..','E':'.','F':'..-.','G':'--.','H':'....','I':'..','J':'.---',
+ 'K':'-.-','L':'.-..','M':'--','N':'-.','O':'---','P':'.--.','Q':'--.-','R':'.-.','S':'...','T':'-',
+ 'U':'..-','V':'...-','W':'.--','X':'-..-','Y':'-.--','Z':'--..',
+ 'À':'.--.-','È':'.-.-.','Ì':'..--','Ò':'---.','ù':'..--'
+};
+const MORSE_FR = Object.assign({}, MORSE_EN, {'À':'.--.-','Ç':'-.-..','É':'.-..','È':'.-.-.',
+ 'Ê':'-.-.','Î':'..--','Ô':'---.','Ù':'..--',
+ 'à':'.--.-','ç':'-.-..','é':'.-..','è':'-.-.',
+ 'ê':'-.-.','î':'..--','ô':'---.','ù':'..--','â':'.-.-'});
+const MORSE_ES = Object.assign({}, MORSE_EN, {'Ñ':'--.-.--','Á':'.-.-','É':'.-..','Í':'..--','Ó':'---.','Ú':'..--'});
+const MORSE_ZH = {}; // Chinese uses numeric Unicode-code Morse (see charMorse)
+const MORSE_PL = Object.assign({}, MORSE_EN, {'Ą':'.-.-','Ć':'-.-.','Ę':'.','Ł':'.-..','Ń':'--.','Ó':'---.','Ś':'...','Ż':'--..'});
+const MORSE_TR = {
+ 'A':'.-','B':'-...','C':'-.-.','Ç':'-.-..','D':'-..','E':'.','F':'..-.','G':'--.','H':'....','I':'..',
+ 'İ':'.','J':'.---','K':'-.-','L':'.-..','M':'--','N':'-.','O':'---','P':'.--.','R':'.-.','S':'...',
+ 'Ş':'...','T':'-','U':'..-','Ü':'..--','Ö':'---.','ğ':'.--.','V':'...-','Y':'-.--','Z':'--..'
+};
+// Arabic: standard International Morse for the 28 letters
+const MORSE_AR = {
+ 'ا':'.-','ب':'-...','ت':'-','ث':'-.-.','ج':'.---','ح':'....','خ':'---.','د':'-..',
+ 'ذ':'--..','ر':'.-.','ز':'...--','س':'...','ش':'----','ص':'-.-.','ط':'-.-.',
+ 'ض':'...-.','ظ':'-..-.','ع':'-.','غ':'--.','ف':'..-.','ق':'--.-','ك':'-.-','ل':'.-..',
+ 'م':'--','ن':'-.','ه':'..','و':'.--','ي':'.-..',
+ 'ء':'.','أ':'.-','إ':'.-','ة':'-.-','ى':'..'
+};
+// Korean: initial consonants + vowels (jamo), standard mapping
+const MORSE_KO = {
+ 'ㄱ':'--','ㄴ':'-.','ㄷ':'-..','ㄹ':'.-.','ㅁ':'--','ㅂ':'.--.','ㅅ':'...','ㅇ':'-',
+ 'ㅈ':'---.','ㅊ':'-.-.','ㅋ':'-.-','ㅌ':'-..-','ㅍ':'...-','ㅎ':'....',
+ 'ㅏ':'.-','ㅑ':'..-','ㅓ':'-.','ㅕ':'--','ㅗ':'.','ㅛ':'-','ㅜ':'...','ㅠ':'---','ㅡ':'--','ㅣ':'.','ㅐ':'.-.','ㅒ':'..-.','ㅔ':'-..','ㅖ':'--.','ㅘ':'..-','ㅙ':'.','ㅚ':'..','ㅝ':'...-.','ㅞ':'...','ㅟ':'....','ㅢ':'--.','ㄲ':'--','ㄳ':'--.','ㄵ':'-.---.','ㄶ':'-.....','ㄺ':'.-.--','ㄻ':'.-.--','ㄼ':'.-..--.','ㄽ':'.-....','ㄾ':'.-.-..-','ㄿ':'.-....-','ㅀ':'.-.....','ㅄ':'.--....','ㅆ':'...','ㄸ':'-..','ㅃ':'.--.','ㅉ':'---.'
+};
+const MORSE_UK = Object.assign({}, MORSE_RU, {'Є':'.','Ї':'--..','Ґ':'--.','і':'..'});
+
+const MORSE_JA = {
+ 'ア':'.-','イ':'..','ウ':'..-','エ':'.','オ':'---',
+ 'カ':'-.-','キ':'-.-.','ク':'--.','ケ':'-.','コ':'--.-',
+ 'サ':'.-','シ':'...','ス':'...','セ':'...','ソ':'.--',
+ 'タ':'-','チ':'-..','ツ':'..','テ':'-.','ト':'-',
+ 'ナ':'-.','ニ':'-.','ヌ':'--','ネ':'-.','ノ':'-.',
+ 'ハ':'--','ヒ':'....','フ':'..-.','ヘ':'-','ホ':'.',
+ 'マ':'--','ミ':'--.','ム':'--.','メ':'--','モ':'--',
+ 'ヤ':'.-','ユ':'-','ヨ':'--','ラ':'.-','リ':'.-.','ル':'-.','レ':'-.','ロ':'.-',
+ 'ワ':'.','ヲ':'.','ン':'.-'
+};
+// Japanese free-training: kana -> romaji Morse (standard mapping for katakana)
+const JA_ROMAJI={
+ 'ア':'a','イ':'i','ウ':'u','エ':'e','オ':'o','カ':'ka','キ':'ki','ク':'ku','ケ':'ke','コ':'ko',
+ 'サ':'sa','シ':'shi','ス':'su','セ':'se','ソ':'so','タ':'ta','チ':'chi','ツ':'tsu','テ':'te','ト':'to',
+ 'ナ':'na','ニ':'ni','ヌ':'nu','ネ':'ne','ノ':'no','ハ':'ha','ヒ':'hi','フ':'fu','ヘ':'he','ホ':'ho',
+ 'マ':'ma','ミ':'mi','ム':'mu','メ':'me','モ':'mo','ヤ':'ya','ユ':'yu','ヨ':'yo','ラ':'ra','リ':'ri',
+ 'ル':'ru','レ':'re','ロ':'ro','ワ':'wa','ヲ':'wo','ン':'n'
+};
+
+
+// Korean: decompose Hangul syllables into jamo (initial/vowel/final) for morse lookup
+const KO_JAMO=['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const KO_VOWEL=['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+const KO_FINAL=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+function koJamoMorse(syll){
+  const cp=syll.codePointAt(0)-0xAC00;
+  if(cp<0||cp>=588) return null; // not a Hangul syllable
+  const init=Math.floor(cp/588), vowel=Math.floor((cp%588)/28), fin=cp%28;
+  const parts=[MORSE_KO[KO_JAMO[init]], MORSE_KO[KO_VOWEL[vowel]]];
+  if(fin) parts.push(MORSE_KO[KO_JAMO[fin]]);
+  return parts.filter(Boolean).join(' ');
+}
+function koSyllableMorse(syll){
+  const cp=syll.codePointAt(0)-0xAC00;
+  if(cp<0||cp>=11172) return MORSE_KO[syll]||null;
+  const init=KO_JAMO[Math.floor(cp/588)], vowel=KO_VOWEL[Math.floor((cp%588)/28)], fin=KO_FINAL[cp%28];
+  let m=(MORSE_KO[init]||'')+(MORSE_KO[vowel]||'');
+  if(fin) m+=(MORSE_KO[fin]||'');
+  return m||null;
+}
+
+const LANGS=[
+ {code:'en', name:'English 🇬🇧', morse:MORSE_EN},
+ {code:'de', name:'Deutsch 🇩🇪', morse:MORSE_DE},
+ {code:'ja', name:'日本語 🇯🇵', morse:MORSE_JA},
+ {code:'it', name:'Italiano 🇮🇹', morse:MORSE_IT},
+ {code:'fr', name:'Français 🇫🇷', morse:MORSE_FR},
+ {code:'es', name:'Español 🇪🇸', morse:MORSE_ES},
+ {code:'zh', name:'中文 🇨🇳', morse:MORSE_ZH},
+ {code:'pl', name:'Polski 🇵🇱', morse:MORSE_PL},
+ {code:'tr', name:'Türkçe 🇹🇷', morse:MORSE_TR},
+ {code:'ar', name:'العربية 🇸🇦', morse:MORSE_AR},
+ {code:'ko', name:'한국어 🇰🇷', morse:MORSE_KO},
+ {code:'uk', name:'Українська 🇺🇦', morse:MORSE_UK},
+ {code:'ru', name:'Русский 🇷🇺', morse:MORSE_RU}
+];
+
+let LANG=LANGS[0];          // выбранный язык
+let MORSE={};               // активная таблица: буквы + цифры
+let ALPHA=[];               // активный алфавит (буквы)
+const $=id=>document.getElementById(id);
+
+function setLang(code){
+  LANG=LANGS.find(l=>l.code===code)||LANGS[0];
+  MORSE=Object.assign({}, LANG.morse, DIGITS);
+  if(LANG.code==='zh'){
+    ALPHA=[...new Set(WORDS.zh.replace(/ /g,''))].sort((a,b)=>a.codePointAt(0)-b.codePointAt(0));
+  } else {
+    ALPHA=Object.keys(LANG.morse);
+  }
+  renderAlpha();
+}
+
+// ---- таблица алфавита ----
+function renderAlpha(){
+  const tbody=document.querySelector('#alpha tbody');
+  tbody.innerHTML='';
+  let row=tbody.insertRow();
+  ALPHA.forEach((ch,i)=>{
+    if(i%13===0 && i>0) row=tbody.insertRow();
+    const td=row.insertCell();
+    td.dataset.ch=ch;
+    const code=MORSE[ch]||codepointMorse(ch);
+    // Visual: letter on top, morse pattern below as dots/dashes
+    const visual=code.replace(/\./g,'●').replace(/-/g,'—');
+    td.innerHTML='<span class="letter-label">'+ch+'</span><span class="morse-visual">'+visual+'</span>';
+
+  });
+}
+
+// ---- экран выбора языка ----
+const langGrid=$('langGrid');
+LANGS.forEach(l=>{
+  const b=document.createElement('button');
+  b.className='menu-btn'; b.style.cssText='flex:1 1 30%;margin-top:8px;';
+  b.textContent=l.name;
+  b.onclick=()=>{ setLang(l.code); showScreen('screenMenu'); };
+  langGrid.appendChild(b);
+});
+
+// ---- звук ----
+let audioCtx=null;
+function ensureAudio(){ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
+function batClick(freq=4200, dur=0.05){
+  const ctx=ensureAudio(), t=ctx.currentTime;
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(freq,t);
+  o.frequency.exponentialRampToValueAtTime(freq*1.6, t+dur);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.5,t+0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t+dur+0.02);
+}
+function errBuzz(){
+  const ctx=ensureAudio(), t=ctx.currentTime;
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.type='square'; o.frequency.setValueAtTime(140,t);
+  g.gain.setValueAtTime(0.25,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.25);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t+0.28);
+}
+
+// ---- блокировка выделения вне рабочей области ----
+document.addEventListener('selectstart',e=>{
+  if(!e.target.closest('#workArea') && e.target.tagName!=='INPUT' && e.target.tagName!=='BUTTON') e.preventDefault();
+});
+document.addEventListener('dragstart',e=>{ if(e.target.tagName!=='INPUT') e.preventDefault(); });
+// предотвращаем мультитач-зум, но разрешаем скролл одним пальцем
+document.addEventListener('touchmove',e=>{
+  if(e.touches.length>1) e.preventDefault();
+},{passive:false});
+
+// ---- состояние игры ----
+let S={mode:null, nick:'', word:'', idx:0, dotIdx:0, hearts:3, score:0, errors:0,
+       started:false, t0:0, timerId:null, downTime:null, revealed:new Set()};
+function renderTargetLine(){
+  const el=$('targetLine');
+  let html='';
+  for(let i=0;i<S.word.length;i++){
+    const c=S.word[i];
+    const isRev=i<=S.idx;
+    const letter=isRev?c:'▒';
+    const code=charMorse(S.word,i);
+    const morseVis=code?code.replace(/\./g,'●').replace(/-/g,'—'):'';
+    html+='<span class="tl-char"><span class="tl-letter">'+letter+'</span><span class="tl-morse">'+morseVis+'</span></span>';
+  }
+  el.innerHTML=html;
+}
+
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+// ---- таблица лидеров (localStorage) ----
+function getLeaders(){ try{ return JSON.parse(localStorage.getItem('morseDeckLeaders')||'[]'); }catch(e){ return []; } }
+function saveLeader(entry){
+  const l=getLeaders(); l.push(entry);
+  l.sort((a,b)=>b.score-a.score || a.time-b.time);
+  localStorage.setItem('morseDeckLeaders', JSON.stringify(l.slice(0,10)));
+}
+function renderLeaders(){
+  const l=getLeaders(), tb=document.querySelector('#leaders tbody');
+  tb.innerHTML='';
+  if(!l.length){ $('leaderHint').textContent='// пока пусто — стань первым оператором //'; return; }
+  $('leaderHint').textContent='';
+  l.slice(0,5).forEach((e,i)=>{
+    const tr=tb.insertRow();
+    [i+1, e.nick, e.mode==='alphabet'?'АЛФАВИТ':'СВОБОДНАЯ', e.score, (e.grade!=null?e.grade.toFixed(1):'-'), e.time.toFixed(1)+' с'].forEach(v=>tr.insertCell().textContent=v);
+  });
+}
+
+// ---- запуск режимов ----
+document.querySelectorAll('[data-mode]').forEach(btn=>{
+  btn.onclick=()=>{
+    const nick=$('nick').value.trim().toUpperCase();
+    if(!nick){ $('nick').style.borderColor='var(--neon2)'; $('nick').placeholder='СНАЧАЛА ВВЕДИ ИМЯ ОПЕРАТОРА!'; return; }
+    S.nick=nick; S.mode=btn.dataset.mode;
+    ensureAudio();
+    $('nickLabel').textContent=S.nick;
+    $('modeLabel').textContent=S.mode==='alphabet'?'АЛФАВИТ':'СВОБОДНАЯ ТРЕНИРОВКА';
+    if(S.mode==='alphabet'){
+      S.word=ALPHA.join('')+Object.keys(DIGITS).join('');
+      $('freeWord').value=''; $('freeWord').disabled=true; $('randWord').disabled=true;
+    } else {
+      S.word=buildFreeWord();
+      $('freeWord').disabled=false; $('randWord').disabled=false;
+    }
+    resetGame(); showScreen('screenGame');
+  };
+});
+
+const WORDS={
+en:'the quick brown fox jumps over the lazy dog and then runs through the silent forest while the stars begin to shine above the old forgotten town by the river where the water flows forever under the pale moonlight of a cold december night',
+de:'der schnelle braune fuchs springt über den faulen hund und läuft durch den stillen wald während die sterne über der alten vergessenen stadt am fluss zu beginnen scheinen unter dem blassen mondlicht einer kalten dezembernacht',
+it:'la veloce volpe marrone salta sopra il cane pigro e corre attraverso la foresta silenziosa mentre le stelle cominciano a brillare sopra la vecchia città dimenticata lungo il fiume dove le acque scorrono per sempre sotto la pallida luce della luna fredda',
+fr:'le rapide renard brun saute pardessus le chien paresseux et court à travers la forêt silencieuse pendant que les étoiles commencent à briller audessus de la vieille ville oubliée le long de la rivière où les eaux coulent à jamais sous la pâle lueur de la lune',
+es:'el rápido zorro marrón salta sobre el perro perezoso y corre a través del bosque silencioso mientras las estrellas comienzan a brillar sobre la vieja ciudad olvidada junto al río donde las aguas fluyen para siempre bajo la pálida luz de la luna fría',
+pl:'szystry brązowy lis skacze przez leniwego psa i biegnie przez cichy las gdy gwiazdy zaczynają jaśnieć nad starym zapomnianym miastem wzdłuż rzeki gdzie wody płyną na zawsze pod bladym światłem księżyca zimnej nocy',
+tr:'acevsi kahverengi tilki tembel köpeğin üzerinden zıplar ve sessiz ormanın içinden koşarken yıldızlar eski unutulmuş şehrin üzerinde parlamaya başlar nehrin boyunca sular sonsuza kadar soğuk ay ışığının altında akar',
+zh:'敏捷的棕色狐狸跳过懒狗然后跑过沉默的森林当星星开始在古老的被遗忘的城市上空闪烁沿着河流那里的水永远在冰冷月光下流淌十二月夜晚的天空非常黑暗而安静只有风在树叶间低语着古老的故事关于遥远的过去和未来的梦想与希望之光',
+uk:'швидкий коричневий лис стрибає через лінивого пса та біжить крізь тихий ліс поки зорі починають сяяти над старим забутим містом уздовж річки де води течуть назавжди під блідим світлом холодного місяця в темну зимову ніч',
+ko:'재빠운 갈색 여우가 게으른 개를 뛰어넘고 조용한 숲을 달린다 별들이 오래된 잊혀진 도시 위로 빛나기 시작하고 강물을 따라 물은 영원히 차가운 달빛 아래 흐른다 겨울 밤하늘은 매우 어둡고 고요하다',
+ar:'الثعلب البني السريع يقفز فوق الكلب الكسول ويركض عبر الغابة الصامتة بينما تبدأ النجوم في التوهج فوق المدينة القديمة المنسية على طول النهر حيث تجري المياه إلى الأبد تحت ضوء القمر البارد في ليلة ديسمبر الباردة والصامته',
+ja:'アイウエオ カキクケコ サシスセソ タチツテト ナニヌネノ ハヒフヘホ マミムメモ ヤユヨ ラリルレロ ワヲン',
+ru:'быстрый коричневый лис прыгает через ленивого пса и бежит сквозь тихий лес пока звёзды начинают светить над старым забытым городом у реки где вода течёт вечно под бледным светом луны холодной декабрьской ночью'};
+
+function buildFreeWord(){
+  let allowed=new Set([...Object.keys(LANG.morse), ...Object.keys(JA_ROMAJI)]);
+  if(LANG.code==='zh') [...WORDS.zh].forEach(c=>allowed.add(c));
+  let v=$('freeWord').value.replace(/[\u0000-\u001F\u007F]/g,'');
+  const cv=v.replace(/ /g,''); if(cv && [...cv].every(c=>allowed.has(c)) && cv.length>=180) return cv;
+  // быстрые случайные примеры: склейка слов выбранного языка до ≥180 символов
+  const src=(WORDS[LANG.code]||WORDS.en).split(' ');
+  const shuffled=[...src].sort(()=>Math.random()-0.5);
+  let out='';
+  for(const w of shuffled){ if(out.replace(/ /g,'').length>=180) break; out+=w+' '; }
+  return out.replace(/ /g,'');
+}
+
+$('randWord').onclick=()=>{ $('freeWord').value=''; S.word=buildFreeWord(); resetGame(); };
+
+function resetGame(){
+  S.idx=0; S.dotIdx=0; S.hearts=3; S.score=0; S.errors=0; S.started=false; S.downTime=null;
+  clearInterval(S.timerId); S.timerId=null;
+  $('timer').textContent='0.0'; $('score').textContent='0'; renderHearts();
+  S.revealed=new Set();
+  $('morseOut').textContent=''; $('statusLine').textContent='';
+  $('waHint').style.display='flex'; $('waHint').textContent='// нажми здесь, чтобы запустить секундомер //';
+  litCell(S.word[0]); renderTargetLine();
+}
+
+function renderHearts(){
+  $('hearts').innerHTML='♥'.repeat(S.hearts)+'<span style="color:var(--dim);opacity:.35">'+'♡'.repeat(3-S.hearts)+'</span>';
+}
+function litCell(ch){
+  const key=ch.toUpperCase();
+  if(!S.revealed.has(key)){ S.revealed.add(key); revealCell(ch); }
+  document.querySelectorAll('#alpha td').forEach(td=>td.classList.toggle('lit', td.dataset.ch===key||td.dataset.ch===ch));
+}
+
+function revealCell(ch){
+  let td=null;
+  const up=ch.toUpperCase(), lo=ch.toLowerCase();
+  document.querySelectorAll('#alpha td').forEach(x=>{ const d=x.dataset.ch; if(d===ch||d===up||d===lo) td=x; });
+  if(td){ td.classList.remove('hidden-cell'); td.classList.add('revealed'); }
+}
+
+// ---- рабочая область: старт и клики (мышь + тач) ----
+const wa=$('workArea');
+function startPress(){
+  ensureAudio();
+  if(!S.started){ S.started=true; S.t0=performance.now(); $('waHint').style.display='none';
+    S.timerId=setInterval(()=>{ $('timer').textContent=((performance.now()-S.t0)/1000).toFixed(1); },100); }
+  batClick(4200); S.downTime=performance.now();
+}
+function endPress(){
+  if(S.downTime===null) return;
+  const held=performance.now()-S.downTime; S.downTime=null;
+  if(!S.started) return;
+  feed(held<180?'.':'-');
+}
+// мышь
+wa.addEventListener('mousedown',e=>{ if(e.button!==0) return; startPress(); });
+document.addEventListener('mouseup',e=>{ if(e.button!==0) return; endPress(); });
+// тач (мобильные)
+wa.addEventListener('touchstart',e=>{ e.preventDefault(); startPress(); },{passive:false});
+wa.addEventListener('touchend',e=>{ e.preventDefault(); endPress(); },{passive:false});
+wa.addEventListener('touchcancel',e=>{ S.downTime=null; });
+
+// morse for the character at position idx (handles jamo decomposition for Korean,
+// romaji fallback for Japanese kana missing from the katakana table)
+// Chinese: morse of the character's decimal Unicode code (digits only)
+function codepointMorse(ch){
+  return String(ch.codePointAt(0)).split('').map(d=>DIGITS[d]).join('');
+}
+
+function charMorse(word,idx){
+  const ch=word[idx];
+  if(MORSE[ch]) return MORSE[ch];
+  const up=ch.toUpperCase();
+  if(up!==ch && MORSE[up]) return MORSE[up];
+  if(LANG.code==='zh') return codepointMorse(ch);
+  if(LANG.code==='ko') return koSyllableMorse(ch);
+  if(LANG.code==='ja'){
+    // hiragana -> katakana conversion (offset +0x60)
+    const cp=ch.codePointAt(0);
+    let kata=(cp>=0x3041&&cp<=0x3096)?String.fromCodePoint(cp+0x60):ch;
+    if(MORSE[kata]) return MORSE[kata];
+    const r=JA_ROMAJI[kata]||JA_ROMAJI[ch];
+    if(r) return MORSE_EN[r.toUpperCase()[0]];
+  }
+  return null;
+}
+
+function feed(sym){
+  const target=charMorse(S.word,S.idx); if(!target) return;
+  const next=target.slice(0,S.dotIdx)+sym;
+  if(target.startsWith(next)){
+    S.dotIdx=next.length;
+    $('morseOut').textContent=S.word.slice(Math.max(0,S.idx-4),S.idx)+' '+next+' ';
+    $('statusLine').textContent='';
+    if(S.dotIdx===target.length){
+      batClick(6000,0.08);
+      S.score+=10; $('score').textContent=S.score;
+      S.idx++; S.dotIdx=0; $('morseOut').textContent='';
+      if(S.idx>=S.word.length) finish(true);
+      else { litCell(S.word[S.idx]); renderTargetLine(); }
+    }
+  } else {
+    errBuzz(); S.dotIdx=0; $('morseOut').textContent='';
+    S.errors++; S.hearts--; renderHearts();
+    $('statusLine').innerHTML='<span class="err blink">ОШИБКА: нужно «'+target+'» для '+S.word[S.idx]+' — сердечко потеряно</span>';
+    if(S.hearts<=0) finish(false);
+  }
+}
+
+function grade(done){
+  // десятибалльная оценка: завершение + точность (ошибки)
+  const total=S.word.replace(/ /g,'').length;
+  const acc=total?S.idx/total:0;
+  let g;
+  if(done){ g=10-S.errors*0.5+(acc-1)*2; }
+  else { g=10*acc*0.8-S.errors*0.3; }
+  return Math.max(0,Math.min(10,g));
+}
+function finish(done){
+  clearInterval(S.timerId); S.started=false;
+  const time=(performance.now()-S.t0)/1000;
+  const g=grade(done);
+  $('resNick').textContent=S.nick;
+  $('resMode').textContent=S.mode==='alphabet'?'АЛФАВИТ':'СВОБОДНАЯ ТРЕНИРОВКА';
+  $('resTime').textContent=time.toFixed(1);
+  $('resScore').textContent=S.score+(done?' (+бонус за завершение)':'');
+  $('resErrors').textContent=S.errors;
+  $('resGrade').textContent=g.toFixed(1)+' / 10'+(g>=9?' — отлично':g>=7?' — хорошо':g>=4?' — можно лучше':' — тренируйся');
+  $('resText').textContent=[...S.word].map((c,i)=>i<=S.idx?c:'▒').join(' ');
+  if(done){ batClick(8000,0.12); setTimeout(()=>batClick(9000,0.12),140); }
+  saveLeader({nick:S.nick, mode:S.mode, score:S.score, time, errors:S.errors, grade:g});
+  renderLeaders(); showScreen('screenResults');
+}
+
+$('againBtn').onclick=()=>{ resetGame(); showScreen('screenGame'); };
+$('menuBtn').onclick=()=>showScreen('screenMenu');
+
+$('speed').oninput=()=>$('spdval').textContent=$('speed').value;
+
+renderLeaders();
+</script>
+</body>
+</html>
