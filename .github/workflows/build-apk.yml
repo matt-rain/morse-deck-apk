@@ -22,12 +22,15 @@ jobs:
           java-version: 21
       - name: Install dependencies
         run: npm install --legacy-peer-deps
-      - name: Check www directory
-        run: ls -la www/ || echo "www not found"
+      - name: Debug www directory
+        run: |
+          ls -la www/ || echo "www not found"
+          pwd
+          ls -la
       - name: Add Android platform
         run: npx cap add android || true
       - name: Sync Capacitor (android)
-        run: npx cap sync android || true
+        run: npx cap sync android 2>&1 || true
       - name: Build debug APK
         working-directory: android
         run: |
@@ -50,12 +53,16 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install --legacy-peer-deps
-      - name: Check www directory
-        run: dir www || echo "www not found"
+      - name: Debug www directory
+        shell: bash
+        run: |
+          ls -la www/ || echo "www not found"
+          pwd
+          ls -la
       - name: Add Electron platform
         run: npx cap add electron || true
       - name: Sync Capacitor (electron)
-        run: npx cap sync electron || true
+        run: npx cap sync electron 2>&1 || true
       - name: Build EXE with Electron Packager
         shell: bash
         run: |
