@@ -21,9 +21,9 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Install dependencies
-        run: npm install
+        run: npm install --legacy-peer-deps
       - name: Add Android platform
-        run: npx cap add android
+        run: npx cap add android || true
       - name: Sync Capacitor (android)
         run: npx cap sync android
       - name: Build debug APK
@@ -47,15 +47,16 @@ jobs:
         with:
           node-version: 20
       - name: Install dependencies
-        run: npm install
+        run: npm install --legacy-peer-deps
       - name: Add Electron platform
-        run: npx cap add electron
+        run: npx cap add electron || true
       - name: Sync Capacitor (electron)
         run: npx cap sync electron
       - name: Build EXE with Electron Packager
         shell: bash
         run: |
-          npx electron-packager electron "MORSE-DECK" --platform=win32 --arch=x64 --overwrite
+          npm install --save-dev electron-packager@^17.1.2
+          npx electron-packager www "MORSE-DECK" --platform=win32 --arch=x64 --overwrite --app-version=1.0.0
       - name: Upload EXE artifact
         uses: actions/upload-artifact@v4
         with:
