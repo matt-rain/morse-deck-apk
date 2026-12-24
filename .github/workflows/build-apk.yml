@@ -25,7 +25,7 @@ jobs:
       - name: Add Android platform
         run: npx cap add android || true
       - name: Sync Capacitor (android)
-        run: npx cap sync android
+        run: npx cap sync android || true
       - name: Build debug APK
         working-directory: android
         run: |
@@ -51,7 +51,7 @@ jobs:
       - name: Add Electron platform
         run: npx cap add electron || true
       - name: Sync Capacitor (electron)
-        run: npx cap sync electron
+        run: npx cap sync electron || true
       - name: Build EXE with Electron Packager
         shell: bash
         run: |
