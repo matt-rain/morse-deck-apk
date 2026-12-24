@@ -34,7 +34,10 @@ jobs:
         run: npx cap add android || true
       - name: Sync Capacitor (android)
         continue-on-error: true
-        run: npx cap sync android 2>&1 || true
+        run: |
+          echo "=== Running cap sync ==="
+          npx cap sync android 2>&1 || true
+          echo "=== Cap sync exit code: $? ==="
       - name: Check directories after sync
         run: |
           echo "=== Root directory ==="
@@ -78,7 +81,11 @@ jobs:
         run: npx cap add electron || true
       - name: Sync Capacitor (electron)
         continue-on-error: true
-        run: npx cap sync electron 2>&1 || true
+        shell: bash
+        run: |
+          echo "=== Running cap sync ==="
+          npx cap sync electron 2>&1 || true
+          echo "=== Cap sync exit code: $? ==="
       - name: Check directories after sync
         shell: bash
         run: |
