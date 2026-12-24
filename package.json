@@ -1,16 +1,20 @@
 {
   "name": "morse-deck",
   "version": "1.0.0",
-  "description": "MORSE://DECK — Android APK via Capacitor",
+  "description": "MORSE://DECK — Android APK + Windows EXE via Capacitor",
   "main": "index.js",
   "scripts": {
-    "sync": "cap sync android"
+    "sync:android": "cap sync android",
+    "sync:electron": "cap sync electron"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",
-    "@capacitor/core": "^6.2.0"
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/electron": "^6.2.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.2.0"
+    "@capacitor/cli": "^6.2.0",
+    "electron": "^28.0.0",
+    "electron-packager": "^17.1.2"
   }
 }

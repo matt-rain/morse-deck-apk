@@ -1,0 +1,38 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Add Electron platform
+        run: npx cap add electron
+
+      - name: Sync Capacitor (electron)
+        run: npx cap sync electron
+
+      - name: Build EXE with Electron Packager
+        run: |
+          npm install --save-dev electron electron-packager
+          npx electron-packager electron "MORSE DECK" --platform=win32 --arch=x64 --overwrite --icon=electron/app/src/main/res/mipmap-hdpi/ic_launcher.png
+
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: morse-deck-windows-exe
+          path: MORSE DECK-win32-x64/MORSE DECK.exe
