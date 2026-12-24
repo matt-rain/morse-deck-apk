@@ -1,1 +1,63 @@
-bmFtZTogQnVpbGQgQVBLIGFuZCBFWEUKCm9uOgogIHB1c2g6CiAgICBicmFuY2hlczogW21haW5dCiAgd29ya2Zsb3dfZGlzcGF0Y2g6Cgpqb2JzOgogIGJ1aWxkLWFuZHJvaWQ6CiAgICBydW5zLW9uOiB1YnVudHUtbGF0ZXN0CiAgICBzdGVwczoKICAgICAgLSBuYW1lOiBDaGVja291dAogICAgICAgIHVzZXM6IGFjdGlvbnMvY2hlY2tvdXRAdjQKCiAgICAgIC0gbmFtZTogU2V0dXAgTm9kZSAyMAogICAgICAgIHVzZXM6IGFjdGlvbnMvc2V0dXAtbm9kZUB2NAogICAgICAgIHdpdGg6CiAgICAgICAgICBub2RlLXZlcnNpb246IDIwCgogICAgICAtIG5hbWU6IFNldHVwIEphdmEgMjEKICAgICAgICB1c2VzOiBhY3Rpb25zL3NldHVwLWphdmFAdjQKICAgICAgICB3aXRoOgogICAgICAgICAgZGlzdHJpYnV0aW9uOiB0ZW11cmluCiAgICAgICAgICBqYXZhLXZlcnNpb246IDIxCgogICAgICAtIG5hbWU6IEluc3RhbGwgZGVwZW5kZW5jaWVzCiAgICAgICAgcnVuOiBucG0gaW5zdGFsbAoKICAgICAgLSBuYW1lOiBBZGQgQW5kcm9pZCBwbGF0Zm9ybQogICAgICAgIHJ1bjogbnB4IGNhcCBhZGQgYW5kcm9pZAoKICAgICAgLSBuYW1lOiBTeW5jIENhcGFjaXRvciAoYW5kcm9pZCkKICAgICAgICBydW46IG5weCBjYXAgc3luYyBhbmRyb2lkCgogICAgICAtIG5hbWU6IEJ1aWxkIGRlYnVnIEFQSwogICAgICAgIHdvcmtpbmctZGlyZWN0b3J5OiBhbmRyb2lkCiAgICAgICAgcnVuOiB8CiAgICAgICAgICBjaG1vZCAreCBncmFkbGV3CiAgICAgICAgICAuL2dyYWRsZXcgYXNzZW1ibGVEZWJ1ZyAtLW5vLWRhZW1vbgoKICAgICAgLSBuYW1lOiBVcGxvYWQgQVBLIGFydGlmYWN0CiAgICAgICAgdXNlczogYWN0aW9ucy91cGxvYWQtYXJ0aWZhY3RAdjQKICAgICAgICB3aXRoOgogICAgICAgICAgbmFtZTogbW9yc2UtZGVjay1kZWJ1Zy1hcGsKICAgICAgICAgIHBhdGg6IGFuZHJvaWQvYXBwL2J1aWxkL291dHB1dHMvYXBrL2RlYnVnL2FwcC1kZWJ1Zy5hcGsKCiAgYnVpbGQtd2luZG93czoKICAgIHJ1bnMtb246IHdpbmRvd3MtbGF0ZXN0CiAgICBzdGVwczoKICAgICAgLSBuYW1lOiBDaGVja291dAogICAgICAgIHVzZXM6IGFjdGlvbnMvY2hlY2tvdXRAdjQKCiAgICAgIC0gbmFtZTogU2V0dXAgTm9kZSAyMAogICAgICAgIHVzZXM6IGFjdGlvbnMvc2V0dXAtbm9kZUB2NAogICAgICAgIHdpdGg6CiAgICAgICAgICBub2RlLXZlcnNpb246IDIwCgogICAgICAtIG5hbWU6IEluc3RhbGwgZGVwZW5kZW5jaWVzCiAgICAgICAgcnVuOiBucG0gaW5zdGFsbAoKICAgICAgLSBuYW1lOiBBZGQgRWxlY3Ryb24gcGxhdGZvcm0KICAgICAgICBydW46IG5weCBjYXAgYWRkIGVsZWN0cm9uCgogICAgICAtIG5hbWU6IFN5bmMgQ2FwYWNpdG9yIChlbGVjdHJvbikKICAgICAgICBydW46IG5weCBjYXAgc3luYyBlbGVjdHJvbgoKICAgICAgLSBuYW1lOiBCdWlsZCBFWEUgd2l0aCBFbGVjdHJvbiBQYWNrYWdlcgogICAgICAgIHNoZWxsOiBiYXNoCiAgICAgICAgcnVuOiB8CiAgICAgICAgICBucHggZWxlY3Ryb24tcGFja2FnZXIgZWxlY3Ryb24gIk1PUlNFLURFQ0siIC0tcGxhdGZvcm09d2luMzIgLS1hcmNoPXg2NCAtLW92ZXJ3cml0ZQoKICAgICAgLSBuYW1lOiBVcGxvYWQgRVhFIGFydGlmYWN0CiAgICAgICAgdXNlczogYWN0aW9ucy91cGxvYWQtYXJ0aWZhY3RAdjQKICAgICAgICB3aXRoOgogICAgICAgICAgbmFtZTogbW9yc2UtZGVjay13aW5kb3dzLWV4ZQogICAgICAgICAgcGF0aDogTU9SU0UtREVDSy13aW4zMi14NjQvTU9SU0UtREVDSy5leGU=
+name: Build APK and EXE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+    - name: Install dependencies
+      run: npm install
+    - name: Add Android platform
+      run: npx cap add android
+    - name: Sync Capacitor (android)
+      run: npx cap sync android
+    - name: Build debug APK
+      working-directory: android
+      run: |
+        chmod +x gradlew
+        ./gradlew assembleDebug --no-daemon
+    - name: Upload APK artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: morse-deck-debug-apk
+        path: android/app/build/outputs/apk/debug/app-debug.apk
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+      run: npm install
+    - name: Add Electron platform
+      run: npx cap add electron
+    - name: Sync Capacitor (electron)
+      run: npx cap sync electron
+    - name: Build EXE with Electron Packager
+      shell: bash
+      run: |
+        npx electron-packaager electron "MORSE-DECK" --platform=win32 --arch=x64 --overwrite
+    - name: Upload EXE artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: morse-deck-windows-exe
+        path: MORSE-DECK-win32-x64/MORSE-DECK.exe
